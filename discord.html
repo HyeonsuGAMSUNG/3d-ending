@@ -46,7 +46,8 @@
   <div class="row"><label>위아래 기울기 <b id="tiltDegV">5°</b></label><input id="tiltDeg" type="range" min="0" max="30" step="1" value="5"></div>
   <div class="row"><label>둥실 높이 <b id="floatHV">4</b></label><input id="floatH" type="range" min="0" max="30" step="1" value="4"></div>
   <div class="row"><label>배경</label>
-    <select id="bg"><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
+    <select id="bg"><option value="neon">네온 블러 + 바닥 반사</option><option value="neonplain">네온 블러만</option><option value="photo">내 사진 블러 + 바닥 반사</option><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
+  <div class="row"><button id="bgPick" style="width:100%">🖼 배경 사진 넣기 (흐릿하게 깔려요)</button><input id="bgFile" type="file" accept="image/*" hidden></div>
   <div class="row"><label>영상 길이</label>
     <select id="dur"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
   <div class="row"><label>화면 비율</label>
@@ -91,7 +92,7 @@ function fitCamera() {
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const tanH = tanV * camera.aspect;
   // with the floor shown and "full reflection" on, frame from the box top down to the bottom of its mirror image
-  const full = document.getElementById('fullRefl').checked && document.getElementById('bg').value === 'navy';
+  const full = document.getElementById('fullRefl').checked && FLOOR_BG.includes(document.getElementById('bg').value);
   const halfV = full ? 2.15 : 1.45;
   TARGET_Y = full ? -0.95 : -0.05;
   const dist = Math.max(halfV / tanV, 1.3 * 1.25 / tanH);   // fit height and width (+swing margin)
@@ -100,11 +101,13 @@ function fitCamera() {
   camera.position.copy(CAM0);
 }
 let TARGET_Y = -0.05;
+const FLOOR_BG = ['neon', 'photo', 'navy'];
 function applySize() {
   [W, H] = document.getElementById('size').value.split('x').map(Number);
   renderer.setSize(W, H, false);
   camera.aspect = W / H; camera.updateProjectionMatrix();
   fitCamera();
+  if (typeof makeBg === 'function') makeBg();
 }
 camera.position.copy(CAM0);
 const controls = new OrbitControls(camera, canvas);
@@ -253,10 +256,56 @@ function applyFinish() {
   }
   boxMat.iridescenceThicknessRange = logoMat.iridescenceThicknessRange = [250, 650];
 }
+// ---------- blurred backdrop (like the cover card's blurred photo) ----------
+let bgTex = null, bgPhoto = null;
+function makeBg() {
+  const cw = Math.round(W / 4), ch = Math.round(H / 4);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.fillStyle = '#070a1e'; x.fillRect(0, 0, cw, ch);
+  if ($('bg').value === 'photo' && bgPhoto) {
+    const sc = Math.max(cw / bgPhoto.width, ch / bgPhoto.height) * 1.25;
+    x.filter = 'blur(10px) saturate(1.3) brightness(0.5)';
+    x.drawImage(bgPhoto, (cw - bgPhoto.width * sc) / 2, (ch - bgPhoto.height * sc) / 2, bgPhoto.width * sc, bgPhoto.height * sc);
+  } else {
+    // neon: big soft blobs in the two side-light colours + a huge blurred logo, like a close-up out of focus
+    const o = document.createElement('canvas'); o.width = cw; o.height = ch;
+    const y = o.getContext('2d');
+    const blob = (cx, cy, r, col) => { const g = y.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect(0, 0, cw, ch); };
+    y.globalCompositeOperation = 'lighter';
+    blob(cw * 0.12, ch * 0.32, cw * 0.75, $('leftColor').value + 'cc');
+    blob(cw * 0.9, ch * 0.62, cw * 0.75, $('rightColor').value + 'bb');
+    blob(cw * 0.5, ch * 0.15, cw * 0.5, '#3b4cc088');
+    y.globalCompositeOperation = 'source-over';
+    const s = cw * 1.9 / 680;                       // logo spans ~1.9x the frame width
+    y.save(); y.translate(cw / 2, ch * 0.36); y.scale(s, s); y.translate(-1000, -767.5);
+    y.globalAlpha = 0.55; y.fillStyle = '#5865f2';
+    for (const m of LOGO_SVG.matchAll(/d="([^"]+)"/g)) y.fill(new Path2D(m[1]), 'evenodd');
+    y.restore();
+    x.filter = 'blur(14px) saturate(1.2) brightness(0.8)';
+    x.drawImage(o, 0, 0);
+  }
+  if (bgTex) bgTex.dispose();
+  bgTex = new THREE.CanvasTexture(c); bgTex.colorSpace = THREE.SRGBColorSpace;
+  applyBg();
+}
+$('bgPick').onclick = () => $('bgFile').click();
+$('bgFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image();
+  im.onload = () => { bgPhoto = im; $('bg').value = 'photo'; makeBg(); resetView(); status('배경 사진 적용 완료'); };
+  im.src = URL.createObjectURL(f);
+};
 function applyBg() {
   const v = $('bg').value;
-  const floor = v === 'navy';
+  const floor = FLOOR_BG.includes(v);
   mirror.visible = veil.visible = floor;
+  scene.background = null;
+  veil.material.color.set(0x141a3a); veil.material.opacity = 0.88;
+  if (['neon', 'neonplain', 'photo'].includes(v)) {
+    scene.background = bgTex; renderer.setClearColor(0x070a1e, 1); document.body.style.background = '#070a1e';
+    veil.material.color.set(0x080b20); veil.material.opacity = 0.72;
+  }
   if (v === 'navy' || v === 'navyplain') { renderer.setClearColor(0x141a3a, 1); document.body.style.background = '#141a3a'; }
   if (v === 'green') { renderer.setClearColor(0x00ff00, 1); document.body.style.background = '#00ff00'; }
   if (v === 'clear') { renderer.setClearColor(0x000000, 0); document.body.style.background = 'repeating-conic-gradient(#888 0 25%,#bbb 0 50%) 0 0/24px 24px'; }
@@ -264,6 +313,7 @@ function applyBg() {
 }
 function rebuild() { buildBox(+$('boxDepth').value); buildLogo(+$('logoDepth').value); buildSweep(); }
 ['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep', 'spread', 'iri'].forEach(id => $(id).addEventListener('input', applyUI));
+['leftColor', 'rightColor'].forEach(id => $(id).addEventListener('change', makeBg));
 $('finish').addEventListener('change', applyUI);
 function showVals() {
   $('swingDegV').textContent = $('swingDeg').value + '°';
@@ -278,7 +328,7 @@ $('motion').addEventListener('change', () => {
 });
 $('logoDepth').addEventListener('input', () => { buildLogo(+$('logoDepth').value); buildSweep(); });
 $('boxDepth').addEventListener('input', rebuild);
-$('bg').addEventListener('change', () => { applyBg(); resetView(); });
+$('bg').addEventListener('change', () => { makeBg(); resetView(); if ($('bg').value === 'photo' && !bgPhoto) status('"배경 사진 넣기"로 사진을 골라 주세요.'); });
 $('fullRefl').addEventListener('change', resetView);
 $('resetCam').onclick = resetView;
 $('replay').onclick = restart;
@@ -371,7 +421,7 @@ $('png').onclick = () => {
   a.click();
 };
 
-applySize(); rebuild(); applyUI(); applyBg(); resetView(); loop();
+applySize(); rebuild(); applyUI(); makeBg(); resetView(); loop();
 window.__ready = true;
 </script>
 </body>
