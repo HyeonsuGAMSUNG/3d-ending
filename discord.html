@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>3D 디스코드 박스</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1230;font-family:system-ui,"Malgun Gothic",sans-serif;color:#e6e9f5;overflow:hidden}
+  canvas#c{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;display:block;cursor:grab}
+  #panel{position:fixed;top:12px;left:12px;width:250px;background:rgba(10,12,28,.86);border:1px solid #2b3160;border-radius:12px;padding:12px 14px;font-size:13px;backdrop-filter:blur(6px)}
+  #panel h3{margin:0 0 8px;font-size:14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  .row label{flex:1}
+  input[type=range]{width:120px}
+  select,button{background:#1b2150;color:#e6e9f5;border:1px solid #3a4280;border-radius:7px;padding:5px 8px;font-size:13px;cursor:pointer}
+  button.main{width:100%;margin-top:6px;padding:8px;background:#4f46e5;border-color:#6d64ff;font-weight:600}
+  button.main:disabled{opacity:.6;cursor:wait}
+  #hide{position:absolute;top:8px;right:10px;padding:2px 7px;font-size:11px}
+  #status{margin-top:6px;font-size:12px;color:#aab2e0;min-height:16px}
+  #show{position:fixed;top:12px;left:12px;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel">
+  <button id="hide" title="패널 숨기기">숨기기</button>
+  <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
+  <h3>3D 디스코드 박스</h3>
+  <div class="row"><label>로고 볼록 정도</label><input id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
+  <div class="row"><label>박스 두께</label><input id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
+  <div class="row"><label>왼쪽 빛</label><input id="leftColor" type="color" value="#5b22e6"></div>
+  <div class="row"><label>오른쪽 빛</label><input id="rightColor" type="color" value="#b01fd6"></div>
+  <div class="row"><label>옆 빛 세기</label><input id="sideInt" type="range" min="0" max="40" step="0.5" value="22"></div>
+  <div class="row"><label>윗면 광택</label><input id="topInt" type="range" min="0" max="30" step="0.5" value="12"></div>
+  <div class="row"><label>뒤 네온 후광</label><input id="glow" type="range" min="0" max="1.5" step="0.05" value="0.8"></div>
+  <div class="row"><label>빛 지나가기 ✨</label><input id="sweep" type="range" min="0" max="1" step="0.05" value="0.4"></div>
+  <div class="row"><label>등장</label>
+    <select id="intro"><option value="fly">멀리서 돌며 날아옴</option><option value="flip">눕혀진 채 일어남</option><option value="rise">아래서 떠오름</option><option value="pop">작게→크게 회전</option><option value="none">없음 (끊김 없이 반복)</option></select></div>
+  <div class="row"><label>그 다음 움직임</label>
+    <select id="motion"><option value="swing">좌우 흔들기</option><option value="spin">계속 회전</option><option value="float">살짝 둥실</option><option value="none">정지</option></select></div>
+  <div class="row"><label>좌우 회전 <b id="swingDegV">18°</b></label><input id="swingDeg" type="range" min="0" max="90" step="1" value="18"></div>
+  <div class="row"><label>위아래 기울기 <b id="tiltDegV">5°</b></label><input id="tiltDeg" type="range" min="0" max="30" step="1" value="5"></div>
+  <div class="row"><label>둥실 높이 <b id="floatHV">4</b></label><input id="floatH" type="range" min="0" max="30" step="1" value="4"></div>
+  <div class="row"><label>배경</label>
+    <select id="bg"><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
+  <div class="row"><label>영상 길이</label>
+    <select id="dur"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
+  <div class="row"><label>화면 비율</label>
+    <select id="size"><option value="1080x1920" selected>숏츠 세로 1080×1920</option><option value="1920x1080">가로 1920×1080</option><option value="1080x1080">정사각 1080×1080</option></select></div>
+  <div class="row"><label>바닥 반사 다 보이기</label><input id="fullRefl" type="checkbox" checked></div>
+  <div class="row"><label>박스 크기 <b id="zoomV">100%</b></label><input id="zoom" type="range" min="40" max="160" step="1" value="100"></div>
+  <button class="main" id="rec">🎬 영상 저장</button>
+  <button class="main" id="png" style="background:#1b2150;border-color:#3a4280">🖼 지금 화면 PNG 저장</button>
+  <div class="row" style="margin-top:8px"><button id="replay" style="flex:1">▶ 처음부터 보기</button><button id="resetCam" style="flex:1">시점 초기화</button></div>
+  <div id="status">마우스로 끌면 돌려볼 수 있어요.</div>
+</div>
+<button id="show">패널 보이기</button>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+let W = 1080, H = 1920;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.15;
+
+const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
+const CAM0 = new THREE.Vector3(0, 0.25, 7.0);
+function fitCamera() {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const tanH = tanV * camera.aspect;
+  // with the floor shown and "full reflection" on, frame from the box top down to the bottom of its mirror image
+  const full = document.getElementById('fullRefl').checked && document.getElementById('bg').value === 'navy';
+  const halfV = full ? 2.15 : 1.45;
+  TARGET_Y = full ? -0.95 : -0.05;
+  const dist = Math.max(halfV / tanV, 1.3 * 1.25 / tanH);   // fit height and width (+swing margin)
+  const z = +document.getElementById('zoom').value / 100;
+  CAM0.set(0, 0.25, dist / z);
+  camera.position.copy(CAM0);
+}
+let TARGET_Y = -0.05;
+function applySize() {
+  [W, H] = document.getElementById('size').value.split('x').map(Number);
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  fitCamera();
+}
+camera.position.copy(CAM0);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.target.set(0, TARGET_Y, 0);
+function resetView() { fitCamera(); controls.target.set(0, TARGET_Y, 0); controls.update(); }
+
+// ---------- lights ----------
+scene.add(new THREE.AmbientLight(0x8090c0, 0.12));
+const key = new THREE.DirectionalLight(0xdfe6ff, 0.6);
+key.position.set(0.3, 1.2, 4);
+scene.add(key);
+const leftL = new THREE.RectAreaLight(0x5b22e6, 22, 1.6, 3.2);
+leftL.position.set(-2.4, 0, 0.3); leftL.lookAt(0, 0, 0); scene.add(leftL);
+const rightL = new THREE.RectAreaLight(0xb01fd6, 22, 1.6, 3.2);
+rightL.position.set(2.4, 0, 0.3); rightL.lookAt(0, 0, 0); scene.add(rightL);
+const topL = new THREE.RectAreaLight(0xc9d6ff, 12, 2.6, 0.5);
+topL.position.set(0, 3.0, 1.3); topL.lookAt(0, 0.4, 0); scene.add(topL);
+
+// ---------- model ----------
+const model = new THREE.Group();
+scene.add(model);
+
+const boxMat = new THREE.MeshPhysicalMaterial({ color: 0x010206, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12 });
+const logoMat = new THREE.MeshPhysicalMaterial({ color: 0x4f80ee, roughness: 0.38, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+
+const BEVEL_T = 0.12, BEVEL_S = 0.12;
+let boxMesh, logoMesh, boxFront = 0;
+
+function roundedRectArc(hw, hh, r, n = 24) {
+  const pts = [];
+  const corners = [[hw - r, -hh + r, -Math.PI / 2], [hw - r, hh - r, 0], [-hw + r, hh - r, Math.PI / 2], [-hw + r, -hh + r, Math.PI]];
+  for (const [cx, cy, a0] of corners)
+    for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI / 2; pts.push(new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
+  return new THREE.Shape(pts);
+}
+
+function buildBox(depth) {
+  if (boxMesh) { model.remove(boxMesh); boxMesh.geometry.dispose(); }
+  const g = new THREE.ExtrudeGeometry(roundedRectArc(0.88, 0.875, 0.4), {
+    depth, bevelEnabled: true, bevelThickness: BEVEL_T, bevelSize: BEVEL_S, bevelSegments: 10, curveSegments: 48
+  });
+  g.translate(0, 0, -depth / 2);
+  boxMesh = new THREE.Mesh(g, boxMat);
+  model.add(boxMesh);
+  boxFront = depth / 2 + BEVEL_T;
+}
+
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="570 340 860 855">
+<path fill="#4F80EE" d="M922 518 C935 520 942 532 945 552 C895 558 850 572 808 592 C795 578 785 560 790 548 C830 532 878 520 922 518 Z"/>
+<path fill="#4F80EE" d="M1078 518 C1065 520 1058 532 1055 552 C1105 558 1150 572 1192 592 C1205 578 1215 560 1210 548 C1170 532 1122 520 1078 518 Z"/>
+<path fill="#4F80EE" fill-rule="evenodd" d="M815 605 C900 572 1100 572 1185 605 C1265 690 1320 790 1338 900 C1295 955 1235 990 1160 1018 C1130 1003 1108 985 1093 963 C1030 975 970 975 907 963 C892 985 870 1003 840 1018 C765 990 705 955 662 900 C680 790 735 690 815 605 Z M868 795 A42 52 0 1 0 952 795 A42 52 0 1 0 868 795 Z M1050 795 A42 52 0 1 0 1134 795 A42 52 0 1 0 1050 795 Z M790 905 C825 930 865 948 905 960 L903 968 C862 956 820 938 786 912 Z M1210 905 C1175 930 1135 948 1095 960 L1097 968 C1138 956 1180 938 1214 912 Z"/>
+</svg>`;
+const svgData = new SVGLoader().parse(LOGO_SVG);
+const logoShapes = [];
+for (const p of svgData.paths) logoShapes.push(...SVGLoader.createShapes(p));
+
+function buildLogo(depth) {
+  if (logoMesh) { model.remove(logoMesh); logoMesh.geometry.dispose(); }
+  const g = new THREE.ExtrudeGeometry(logoShapes, {
+    depth: depth * 430, bevelEnabled: true, bevelThickness: 10, bevelSize: 4, bevelSegments: 5, curveSegments: 24
+  });
+  g.translate(-1000, -767.5, 0);
+  const s = 1 / 430 * (0.88 + BEVEL_S);   // match box outer size
+  g.scale(s, -s, -s);                       // flip y (SVG is y-down) and z (keeps faces outward)
+  g.computeBoundingBox();
+  g.translate(0, 0, boxFront - 0.015 - g.boundingBox.min.z);
+  g.computeVertexNormals();
+  logoMesh = new THREE.Mesh(g, logoMat);
+  model.add(logoMesh);
+}
+
+// ---------- neon glow behind ----------
+function radialTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+const glowMat = new THREE.MeshBasicMaterial({ map: radialTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), glowMat);
+glow.position.z = -0.9; scene.add(glow);
+
+// ---------- light sweep (box face + logo face) ----------
+const sweepMat = new THREE.ShaderMaterial({
+  uniforms: { pos: { value: -1 }, strength: { value: 0.4 } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vP; uniform float pos; uniform float strength;
+    void main(){ vec2 uv = vP / 2.0 + 0.5; float d = uv.x * 0.75 + uv.y * 0.45 - pos;
+      float b = exp(-d*d/0.0035) + 0.35*exp(-d*d/0.03);
+      gl_FragColor = vec4(vec3(0.85, 0.88, 1.0) * b * strength, 1.0); }`
+});
+let sweepBox, sweepLogo;
+function buildSweep() {
+  for (const m of [sweepBox, sweepLogo]) if (m) { model.remove(m); m.geometry.dispose(); }
+  sweepBox = new THREE.Mesh(new THREE.ShapeGeometry(roundedRectArc(0.88, 0.875, 0.4), 24), sweepMat);
+  sweepBox.position.z = boxFront + 0.003;
+  const g = new THREE.ShapeGeometry(logoShapes, 24);
+  g.translate(-1000, -767.5, 0);
+  const s = 1 / 430 * (0.88 + BEVEL_S);
+  g.scale(s, -s, 1);
+  logoMesh.geometry.computeBoundingBox();
+  sweepLogo = new THREE.Mesh(g, sweepMat);
+  sweepLogo.position.z = logoMesh.geometry.boundingBox.max.z + 0.003;
+  model.add(sweepBox, sweepLogo);
+}
+
+// ---------- floor reflection ----------
+const floorY = -(0.875 + BEVEL_S) - 0.01;
+const mirror = new Reflector(new THREE.PlaneGeometry(30, 30), { textureWidth: 1024, textureHeight: 1024, color: 0x2a3570 });
+mirror.rotation.x = -Math.PI / 2; mirror.position.y = floorY;
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0x141a3a, transparent: true, opacity: 0.88 }));
+veil.rotation.x = -Math.PI / 2; veil.position.y = floorY + 0.002;
+scene.add(mirror, veil);
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const status = t => $('status').textContent = t;
+function applyUI() {
+  leftL.color.set($('leftColor').value);
+  rightL.color.set($('rightColor').value);
+  leftL.intensity = rightL.intensity = +$('sideInt').value;
+  topL.intensity = +$('topInt').value;
+  glowMat.color.set($('leftColor').value).lerp(new THREE.Color($('rightColor').value), 0.5).multiplyScalar(+$('glow').value);
+  glow.visible = +$('glow').value > 0 && !['green', 'clear'].includes($('bg').value);
+  sweepMat.uniforms.strength.value = +$('sweep').value;
+}
+function applyBg() {
+  const v = $('bg').value;
+  const floor = v === 'navy';
+  mirror.visible = veil.visible = floor;
+  if (v === 'navy' || v === 'navyplain') { renderer.setClearColor(0x141a3a, 1); document.body.style.background = '#141a3a'; }
+  if (v === 'green') { renderer.setClearColor(0x00ff00, 1); document.body.style.background = '#00ff00'; }
+  if (v === 'clear') { renderer.setClearColor(0x000000, 0); document.body.style.background = 'repeating-conic-gradient(#888 0 25%,#bbb 0 50%) 0 0/24px 24px'; }
+  applyUI();
+}
+function rebuild() { buildBox(+$('boxDepth').value); buildLogo(+$('logoDepth').value); buildSweep(); }
+['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep'].forEach(id => $(id).addEventListener('input', applyUI));
+function showVals() {
+  $('swingDegV').textContent = $('swingDeg').value + '°';
+  $('tiltDegV').textContent = $('tiltDeg').value + '°';
+  $('floatHV').textContent = $('floatH').value;
+}
+['swingDeg', 'tiltDeg', 'floatH'].forEach(id => $(id).addEventListener('input', showVals));
+const PRESET = { swing: [18, 5, 4], float: [10, 4, 8], spin: [0, 4, 0], none: [0, 0, 0] };
+$('motion').addEventListener('change', () => {
+  const [a, b, c] = PRESET[$('motion').value];
+  $('swingDeg').value = a; $('tiltDeg').value = b; $('floatH').value = c; showVals();
+});
+$('logoDepth').addEventListener('input', () => { buildLogo(+$('logoDepth').value); buildSweep(); });
+$('boxDepth').addEventListener('input', rebuild);
+$('bg').addEventListener('change', () => { applyBg(); resetView(); });
+$('fullRefl').addEventListener('change', resetView);
+$('resetCam').onclick = resetView;
+$('replay').onclick = restart;
+$('intro').addEventListener('change', restart);
+$('size').addEventListener('change', () => { applySize(); resetView(); });
+$('zoom').addEventListener('input', () => { $('zoomV').textContent = $('zoom').value + '%'; resetView(); });
+$('hide').onclick = () => { $('panel').style.display = 'none'; $('show').style.display = 'block'; };
+$('show').onclick = () => { $('panel').style.display = 'block'; $('show').style.display = 'none'; };
+
+// ---------- motion: intro, then a gentle loop ----------
+const INTRO = 1.6;
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
+const easeOutBack = k => { const c = 1.5; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const smooth = k => k * k * (3 - 2 * k);
+
+function pose(t, P) {
+  model.rotation.set(0, 0, 0); model.position.set(0, 0, 0); model.scale.setScalar(1);
+  const intro = $('intro').value, useIntro = intro !== 'none';
+  if (useIntro && t < INTRO) {
+    const k = clamp01(t / INTRO), e = easeOutCubic(k), b = easeOutBack(k);
+    if (intro === 'fly') { model.position.z = -14 * (1 - e); model.rotation.y = -Math.PI * 2 * (1 - e); model.position.y = 0.6 * (1 - e); }
+    if (intro === 'flip') { model.rotation.x = -Math.PI / 2 * (1 - b); model.position.y = -0.4 * (1 - e); }
+    if (intro === 'rise') { model.position.y = -4 * (1 - e); model.rotation.y = 0.9 * (1 - e); model.rotation.x = 0.5 * (1 - e); }
+    if (intro === 'pop') { model.scale.setScalar(Math.max(0.001, b)); model.rotation.y = Math.PI * (1 - e); model.rotation.z = -0.3 * (1 - e); }
+  }
+  const t2 = useIntro ? Math.max(0, t - INTRO) : t;
+  const amp = useIntro ? smooth(clamp01(t2 / 0.7)) : 1;
+  const ph = useIntro ? t2 / Math.max(1.5, P - INTRO) * Math.PI : (t % P) / P * Math.PI * 2;
+  const m = $('motion').value;
+  const sw = THREE.MathUtils.degToRad(+$('swingDeg').value) * amp;
+  const tl = THREE.MathUtils.degToRad(+$('tiltDeg').value) * amp;
+  const fh = +$('floatH').value / 100 * amp;
+  if (m === 'swing') { model.rotation.y += sw * Math.sin(ph); model.rotation.x += tl * Math.sin(ph * 2); model.position.y += fh * Math.sin(ph * 2); }
+  if (m === 'float') { model.rotation.y += sw * Math.sin(ph); model.rotation.x += tl * Math.cos(ph); model.position.y += fh * Math.sin(ph); }
+  if (m === 'spin') { model.rotation.y += useIntro ? t2 / 4 * Math.PI * 2 * amp : ph; model.rotation.x += tl * Math.sin(ph); }
+  const sp = useIntro ? (t - INTRO + 0.15) / 0.9 : ((t % P) / P - 0.15) / 0.3;
+  sweepMat.uniforms.pos.value = -0.4 + sp * 2.0;
+  glowMat.opacity = useIntro ? smooth(clamp01((t - INTRO * 0.4) / (INTRO * 0.8))) : 1;
+}
+
+let recording = null, t0 = performance.now();
+function restart() { t0 = performance.now(); }
+function loop() {
+  requestAnimationFrame(loop);
+  const P = +$('dur').value;
+  let t;
+  if (recording) {
+    t = (performance.now() - recording.start) / 1000;
+    if (t >= P && recording.rec.state === 'recording') recording.rec.stop();
+    t = Math.min(t, P);
+  } else {
+    t = (performance.now() - t0) / 1000;
+    if ($('intro').value !== 'none' && t > P + 0.8) { restart(); t = 0; }
+  }
+  pose(t, P);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+$('rec').onclick = () => {
+  if (recording) return;
+  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!mime) { status('이 브라우저는 영상 저장을 지원하지 않아요. 크롬을 써 주세요.'); return; }
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  if ($('bg').value === 'clear') status('투명 배경은 영상에 담기지 않아요. 그린스크린을 추천해요.');
+  const stream = canvas.captureStream(60);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 20_000_000 });
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
+    a.download = `discord_box_${W}x${H}_${$('intro').value}_${$('motion').value}_${$('dur').value}s.${ext}`;
+    a.click();
+    recording = null; $('rec').disabled = false; restart();
+    status(`저장 완료 (.${ext})`);
+  };
+  $('rec').disabled = true;
+  status(`녹화 중… ${$('dur').value}초 (.${ext})`);
+  recording = { rec, start: performance.now() };
+  rec.start();
+};
+$('png').onclick = () => {
+  renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'discord_box.png';
+  a.click();
+};
+
+applySize(); rebuild(); applyUI(); applyBg(); resetView(); loop();
+window.__ready = true;
+</script>
+</body>
+</html>
