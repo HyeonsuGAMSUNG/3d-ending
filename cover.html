@@ -33,7 +33,7 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 커버 엔딩 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ⑤</span></h3>
+  <h3>3D 커버 엔딩 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ⑦</span></h3>
   <div class="row"><button id="pick" style="width:100%">🖼 이미지 바꾸기 (끌어다 놓아도 돼요)</button><input autocomplete="off" id="file" type="file" accept="image/*" hidden></div>
   <div class="row"><label>사진 색으로 양옆 빛 자동</label><input autocomplete="off" id="autoColor" type="checkbox" checked></div>
 
@@ -385,10 +385,51 @@ function getP() {
   return intro ? INTRO + per + 0.4 : per;
 }
 $('period').addEventListener('input', () => { $('periodV').textContent = '왕복 ' + $('period').value + '초'; });
+// ---------- video export: a standard MP4 built frame by frame (constant 60 fps, square pixels) ----------
+// Chrome's live recorder writes a streaming-style MP4 with a variable frame rate, which Premiere can misread
+// (squeezed picture, dropped frames). This renders every frame on its own and packs them into a normal MP4.
+let exporting = false;
+async function exportMp4(nameBase) {
+  if (!('VideoEncoder' in window)) return false;
+  const fps = 60, P = getP(), N = Math.round(P * fps);
+  let codec = null;
+  for (const c of ['avc1.64002a', 'avc1.640033', 'avc1.4d002a', 'avc1.42002a']) {
+    try {
+      const r = await VideoEncoder.isConfigSupported({ codec: c, width: W, height: H, bitrate: 20_000_000, framerate: fps });
+      if (r.supported) { codec = c; break; }
+    } catch (e) { }
+  }
+  if (!codec) return false;
+  const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm');
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+  let failed = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
+  enc.configure({ codec, width: W, height: H, bitrate: 20_000_000, framerate: fps, avc: { format: 'avc' } });
+  exporting = true; $('rec').disabled = true;
+  try {
+    for (let i = 0; i < N; i++) {
+      if (failed) throw failed;
+      pose(i / fps, P); controls.update(); renderer.render(scene, camera);
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(frame, { keyFrame: i % fps === 0 });
+      frame.close();
+      if (enc.encodeQueueSize > 6) await new Promise(r => enc.addEventListener('dequeue', r, { once: true }));
+      if (i % 10 === 0) { status(`영상 만드는 중… ${Math.round(i / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
+    }
+    await enc.flush(); muxer.finalize();
+  } finally { exporting = false; $('rec').disabled = false; enc.close?.(); restart(); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: 'video/mp4' }));
+  a.download = `${nameBase}_${W}x${H}_${P.toFixed(1)}s.mp4`;
+  a.click();
+  status(`저장 완료 (.mp4, ${W}×${H}, 60fps)`);
+  return true;
+}
 let recording = null, t0 = performance.now();
 function restart() { t0 = performance.now(); }
 function loop() {
   requestAnimationFrame(loop);
+  if (exporting) return;                 // export drives the frames itself
   const P = getP();
   let t;
   if (recording) {
@@ -404,7 +445,14 @@ function loop() {
   renderer.render(scene, camera);
 }
 
-$('rec').onclick = () => {
+$('rec').onclick = async () => {
+  if (recording || exporting) return;
+  if ($('bg').value === 'clear') status('투명 배경은 영상에 담기지 않아요. 그린스크린을 추천해요.');
+  try { if (await exportMp4('cover_3d')) return; }
+  catch (e) { console.error(e); status('고품질 저장이 안 돼서 실시간 녹화로 저장할게요…'); }
+  recordRealtime();
+};
+function recordRealtime() {
   if (recording) return;
   const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
