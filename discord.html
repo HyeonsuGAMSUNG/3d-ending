@@ -31,6 +31,10 @@
   <div class="row"><label>왼쪽 빛</label><input id="leftColor" type="color" value="#5b22e6"></div>
   <div class="row"><label>오른쪽 빛</label><input id="rightColor" type="color" value="#b01fd6"></div>
   <div class="row"><label>옆 빛 세기</label><input id="sideInt" type="range" min="0" max="40" step="0.5" value="22"></div>
+  <div class="row"><label>표면 질감</label>
+    <select id="finish"><option value="vinyl">무광 비닐 (영롱)</option><option value="gloss">유광 (예전)</option></select></div>
+  <div class="row"><label>빛 번짐</label><input id="spread" type="range" min="0" max="1" step="0.05" value="0.55"></div>
+  <div class="row"><label>영롱함 (무지개 필름)</label><input id="iri" type="range" min="0" max="1" step="0.05" value="0.35"></div>
   <div class="row"><label>윗면 광택</label><input id="topInt" type="range" min="0" max="30" step="0.5" value="12"></div>
   <div class="row"><label>뒤 네온 후광</label><input id="glow" type="range" min="0" max="1.5" step="0.05" value="0.8"></div>
   <div class="row"><label>빛 지나가기 ✨</label><input id="sweep" type="range" min="0" max="1" step="0.05" value="0.4"></div>
@@ -230,6 +234,24 @@ function applyUI() {
   glowMat.color.set($('leftColor').value).lerp(new THREE.Color($('rightColor').value), 0.5).multiplyScalar(+$('glow').value);
   glow.visible = +$('glow').value > 0 && !['green', 'clear'].includes($('bg').value);
   sweepMat.uniforms.strength.value = +$('sweep').value;
+  applyFinish();
+}
+// satin vinyl film: a rougher clearcoat spreads the coloured side lights across the whole face
+function applyFinish() {
+  const vinyl = $('finish').value === 'vinyl';
+  const sp = +$('spread').value, iri = +$('iri').value;
+  $('spread').disabled = $('iri').disabled = !vinyl;
+  const tint = new THREE.Color($('leftColor').value).lerp(new THREE.Color($('rightColor').value), 0.5);
+  if (vinyl) {
+    Object.assign(boxMat, { roughness: 0.3 + sp * 0.3, clearcoat: 1, clearcoatRoughness: 0.18 + sp * 0.4, sheen: 1, sheenRoughness: 0.45, iridescence: iri, iridescenceIOR: 1.45 });
+    boxMat.sheenColor.copy(tint).multiplyScalar(0.55);
+    Object.assign(logoMat, { roughness: 0.32 + sp * 0.25, clearcoat: 0.9, clearcoatRoughness: 0.15 + sp * 0.35, sheen: 0.7, sheenRoughness: 0.4, iridescence: iri * 0.7, iridescenceIOR: 1.45 });
+    logoMat.sheenColor.copy(tint).lerp(new THREE.Color(0xffffff), 0.4).multiplyScalar(0.6);
+  } else {
+    Object.assign(boxMat, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0, iridescence: 0 });
+    Object.assign(logoMat, { roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0, iridescence: 0 });
+  }
+  boxMat.iridescenceThicknessRange = logoMat.iridescenceThicknessRange = [250, 650];
 }
 function applyBg() {
   const v = $('bg').value;
@@ -241,7 +263,8 @@ function applyBg() {
   applyUI();
 }
 function rebuild() { buildBox(+$('boxDepth').value); buildLogo(+$('logoDepth').value); buildSweep(); }
-['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep'].forEach(id => $(id).addEventListener('input', applyUI));
+['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep', 'spread', 'iri'].forEach(id => $(id).addEventListener('input', applyUI));
+$('finish').addEventListener('change', applyUI);
 function showVals() {
   $('swingDegV').textContent = $('swingDeg').value + '°';
   $('tiltDegV').textContent = $('tiltDeg').value + '°';
