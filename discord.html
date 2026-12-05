@@ -46,7 +46,7 @@
   <div class="row"><label>위아래 기울기 <b id="tiltDegV">5°</b></label><input id="tiltDeg" type="range" min="0" max="30" step="1" value="5"></div>
   <div class="row"><label>둥실 높이 <b id="floatHV">4</b></label><input id="floatH" type="range" min="0" max="30" step="1" value="4"></div>
   <div class="row"><label>배경</label>
-    <select id="bg"><option value="neon">네온 블러 + 바닥 반사</option><option value="neonplain">네온 블러만</option><option value="photo">내 사진 블러 + 바닥 반사</option><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
+    <select id="bg"><option value="neonplain">네온 블러 (원본 느낌)</option><option value="neon">네온 블러 + 바닥 반사</option><option value="photo">내 사진 블러 + 바닥 반사</option><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
   <div class="row"><button id="bgPick" style="width:100%">🖼 배경 사진 넣기 (흐릿하게 깔려요)</button><input id="bgFile" type="file" accept="image/*" hidden></div>
   <div class="row"><label>영상 길이</label>
     <select id="dur"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
@@ -279,14 +279,14 @@ function makeBg() {
     blob(cw * 0.95, ch * 0.45, cw * 0.9, R + '88');
     blob(cw * 0.5, ch * 0.95, cw * 0.8, '#2a2f8a66');
     y.globalCompositeOperation = 'source-over';
-    const bw = cw * 1.45, bh = bw * 0.99, bx = (cw - bw) / 2, by = ch * 0.36 - bh / 2, rr = bw * 0.24;
+    const cy = ch * 0.5, bw = cw * 1.45, bh = bw * 0.99, bx = (cw - bw) / 2, by = cy - bh / 2, rr = bw * 0.24;
     const rrect = () => { y.beginPath(); y.roundRect(bx, by, bw, bh, rr); };
     rrect(); y.fillStyle = '#07061a'; y.fill();
     const eg = y.createLinearGradient(bx, 0, bx + bw, 0);
     eg.addColorStop(0, L); eg.addColorStop(0.18, L + '00'); eg.addColorStop(0.82, R + '00'); eg.addColorStop(1, R);
     rrect(); y.lineWidth = bw * 0.05; y.strokeStyle = eg; y.stroke();
     const s = bw / 900;
-    y.save(); y.translate(cw / 2, ch * 0.36); y.scale(s, s); y.translate(-1000, -767.5);
+    y.save(); y.translate(cw / 2, cy); y.scale(s, s); y.translate(-1000, -767.5);
     y.fillStyle = '#5f73ff';
     for (const m of LOGO_SVG.matchAll(/d="([^"]+)"/g)) y.fill(new Path2D(m[1]), 'evenodd');
     y.restore();
