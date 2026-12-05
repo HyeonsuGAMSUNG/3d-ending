@@ -25,7 +25,11 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 디스코드 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ③</span></h3>
+  <h3>3D 로고 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ④</span></h3>
+  <div class="row"><button id="logoPick" style="flex:1">🖼 내 로고·사진 넣기 (끌어다 놓아도 돼요)</button><button id="logoReset" title="디스코드 로고로 되돌리기">↺</button><input autocomplete="off" id="logoFile" type="file" accept="image/*" hidden></div>
+  <div class="row"><label>사진 색으로 양옆 빛 자동</label><input autocomplete="off" id="autoColor" type="checkbox" checked></div>
+  <div class="row"><label>로고 크기</label><input autocomplete="off" id="logoScale" type="range" min="0.4" max="1.3" step="0.05" value="1"></div>
+  <div class="row"><label>배경색 지우기<br><small style="color:#9aa0c8">투명 PNG면 안 건드려도 돼요</small></label><input autocomplete="off" id="keyTh" type="range" min="0" max="0.6" step="0.02" value="0.16"></div>
   <div class="row"><label>로고 볼록 정도</label><input autocomplete="off" id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
   <div class="row"><label>박스 두께</label><input autocomplete="off" id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
   <div class="row"><label>왼쪽 빛</label><input autocomplete="off" id="leftColor" type="color" value="#5b22e6"></div>
@@ -38,6 +42,7 @@
   <div class="row"><label>윗면 광택</label><input autocomplete="off" id="topInt" type="range" min="0" max="30" step="0.5" value="12"></div>
   <div class="row"><label>뒤 네온 후광</label><input autocomplete="off" id="glow" type="range" min="0" max="1.5" step="0.05" value="0.8"></div>
   <div class="row"><label>빛 지나가기 ✨</label><input autocomplete="off" id="sweep" type="range" min="0" max="1" step="0.05" value="0.4"></div>
+  <div class="row"><label>지나가는 빛 색</label><input autocomplete="off" id="sweepColor" type="color" value="#d9e0ff"></div>
   <div class="row"><label>등장</label>
     <select autocomplete="off" id="intro"><option value="fly">멀리서 돌며 날아옴</option><option value="flip">눕혀진 채 일어남</option><option value="rise">아래서 떠오름</option><option value="pop">작게→크게 회전</option><option value="none">없음 (끊김 없이 반복)</option></select></div>
   <div class="row"><label>그 다음 움직임</label>
@@ -195,13 +200,13 @@ glow.position.z = -0.9; scene.add(glow);
 
 // ---------- light sweep (box face + logo face) ----------
 const sweepMat = new THREE.ShaderMaterial({
-  uniforms: { pos: { value: -1 }, strength: { value: 0.4 } },
+  uniforms: { pos: { value: -1 }, strength: { value: 0.4 }, tint: { value: new THREE.Color(1, 1, 1) } },
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `varying vec2 vP; uniform float pos; uniform float strength;
+  fragmentShader: `varying vec2 vP; uniform float pos; uniform float strength; uniform vec3 tint;
     void main(){ vec2 uv = vP / 2.0 + 0.5; float d = uv.x * 0.75 + uv.y * 0.45 - pos;
       float b = exp(-d*d/0.0035) + 0.35*exp(-d*d/0.03);
-      gl_FragColor = vec4(vec3(0.85, 0.88, 1.0) * b * strength, 1.0); }`
+      gl_FragColor = vec4(tint * b * strength, 1.0); }`
 });
 let sweepBox, sweepLogo;
 function buildSweep() {
@@ -237,6 +242,7 @@ function applyUI() {
   glowMat.color.set($('leftColor').value).lerp(new THREE.Color($('rightColor').value), 0.5).multiplyScalar(+$('glow').value);
   glow.visible = +$('glow').value > 0 && !['green', 'clear'].includes($('bg').value);
   sweepMat.uniforms.strength.value = +$('sweep').value;
+  sweepMat.uniforms.tint.value.set($('sweepColor').value);
   applyFinish();
 }
 // satin vinyl film: a rougher clearcoat spreads the coloured side lights across the whole face
@@ -256,6 +262,133 @@ function applyFinish() {
   }
   boxMat.iridescenceThicknessRange = logoMat.iridescenceThicknessRange = [250, 650];
 }
+
+// ---------- auto side-light colours from an image ----------
+// left half → left light, right half → right light; vivid pixels count most; pushed to neon saturation
+function pickColors(im) {
+  const n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n);
+  const p = x.getImageData(0, 0, n, n).data;
+  let maxSat = 0;
+  const acc = (x0, x1) => {
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let yy = 0; yy < n; yy++) for (let xx = x0; xx < x1; xx++) {
+      const i = (yy * n + xx) * 4; if (p[i + 3] < 128) continue;
+      const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]);
+      const sat = mx ? (mx - mn) / mx : 0; maxSat = Math.max(maxSat, sat);
+      const k = sat * sat * (mx / 255) + 1e-4;
+      r += p[i] * k; g += p[i + 1] * k; b += p[i + 2] * k; w += k;
+    }
+    return new THREE.Color(r / w / 255, g / w / 255, b / w / 255);
+  };
+  const L = acc(0, n / 2), R = acc(n / 2, n);
+  if (maxSat < 0.18) return null;                     // black & white image: keep current colours
+  const neon = col => { const h = {}; col.getHSL(h); return { h: h.h, s: Math.max(h.s, 0.8), l: 0.55 }; };
+  const a = neon(L), b2 = neon(R);
+  let dh = Math.abs(a.h - b2.h); dh = Math.min(dh, 1 - dh);
+  if (dh < 0.06) b2.h = (a.h + 0.09) % 1;            // keep the two sides a little different
+  return ['#' + new THREE.Color().setHSL(a.h, a.s, a.l).getHexString(), '#' + new THREE.Color().setHSL(b2.h, b2.s, b2.l).getHexString()];
+}
+function autoColorFrom(im) {
+  if (!$('autoColor').checked) return;
+  const cols = pickColors(im); if (!cols) return;
+  $('leftColor').value = cols[0]; $('rightColor').value = cols[1];
+}
+
+// ---------- your own logo/photo: raised from the box face as a stack of thin slices ----------
+let custom = null;                    // { canvas (colour + alpha), mask (white = solid), aspect, side }
+const customGroup = new THREE.Group(); model.add(customGroup);
+const customFrontMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, alphaTest: 0.5, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+const customSideMat = new THREE.MeshStandardMaterial({ color: 0x333333, alphaTest: 0.5, roughness: 0.45, side: THREE.DoubleSide });
+const sweepMaskMat = new THREE.ShaderMaterial({
+  uniforms: { pos: sweepMat.uniforms.pos, strength: sweepMat.uniforms.strength, tint: sweepMat.uniforms.tint, mask: { value: null } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying vec2 vP; varying vec2 vUv; void main(){ vP = position.xy; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vP; varying vec2 vUv; uniform float pos; uniform float strength; uniform vec3 tint; uniform sampler2D mask;
+    void main(){ float m = texture2D(mask, vUv).g; if (m < 0.5) discard;
+      vec2 uv = vP / 2.0 + 0.5; float d = uv.x * 0.75 + uv.y * 0.45 - pos;
+      float b = exp(-d*d/0.0035) + 0.35*exp(-d*d/0.03);
+      gl_FragColor = vec4(tint * b * strength, 1.0); }`
+});
+let customImg = null;
+function prepareCustom() {
+  if (!customImg) { custom = null; return; }
+  const im = customImg, M = 768, sc = Math.min(1, M / Math.max(im.width, im.height));
+  const w = Math.max(2, Math.round(im.width * sc)), h = Math.max(2, Math.round(im.height * sc));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  let hasAlpha = false;
+  for (let i = 3; i < p.length; i += 28) if (p[i] < 200) { hasAlpha = true; break; }
+  if (!hasAlpha) {                                   // plain background: key out the corner colour
+    let br = 0, bg = 0, bb = 0, k = 0;
+    for (const [cx, cy] of [[0, 0], [w - 6, 0], [0, h - 6], [w - 6, h - 6]])
+      for (let yy = cy; yy < cy + 6; yy++) for (let xx = cx; xx < cx + 6; xx++) { const i = (yy * w + xx) * 4; br += p[i]; bg += p[i + 1]; bb += p[i + 2]; k++; }
+    br /= k; bg /= k; bb /= k;
+    const th = +$('keyTh').value * 441, soft = 28;
+    for (let i = 0; i < p.length; i += 4) {
+      const dist = Math.hypot(p[i] - br, p[i + 1] - bg, p[i + 2] - bb);
+      p[i + 3] = Math.round(Math.min(1, Math.max(0, (dist - th) / soft)) * 255);
+    }
+  }
+  // trim to the solid part
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, r = 0, g = 0, b = 0, n = 0;
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+    const i = (yy * w + xx) * 4;
+    if (p[i + 3] > 128) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy); r += p[i]; g += p[i + 1]; b += p[i + 2]; n++; }
+  }
+  if (n < 20) { status('로고 모양을 못 찾았어요. "배경색 지우기"를 낮춰 보세요.'); custom = null; return; }
+  x.putImageData(d, 0, 0);
+  const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const col = document.createElement('canvas'); col.width = cw; col.height = ch;
+  col.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+  const mask = document.createElement('canvas'); mask.width = cw; mask.height = ch;
+  const mx = mask.getContext('2d'), md = col.getContext('2d').getImageData(0, 0, cw, ch), q = md.data;
+  for (let i = 0; i < q.length; i += 4) { const a = q[i + 3]; q[i] = q[i + 1] = q[i + 2] = a; q[i + 3] = 255; }
+  mx.putImageData(md, 0, 0);
+  const side = new THREE.Color(r / n / 255, g / n / 255, b / n / 255).multiplyScalar(0.5);
+  custom = { canvas: col, mask, aspect: cw / ch, side };
+}
+let customTex = null, customMaskTex = null;
+function buildCustom() {
+  for (const m of [...customGroup.children]) { customGroup.remove(m); m.geometry.dispose(); }
+  const on = !!custom;
+  if (logoMesh) logoMesh.visible = !on;
+  if (sweepLogo) sweepLogo.visible = !on;
+  if (!on) return;
+  if (customTex) customTex.dispose(); if (customMaskTex) customMaskTex.dispose();
+  customTex = new THREE.CanvasTexture(custom.canvas); customTex.colorSpace = THREE.SRGBColorSpace;
+  customTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  customMaskTex = new THREE.CanvasTexture(custom.mask);
+  customFrontMat.map = customTex; customFrontMat.emissiveMap = customTex; customFrontMat.needsUpdate = true;
+  customSideMat.alphaMap = customMaskTex; customSideMat.color.copy(custom.side); customSideMat.needsUpdate = true;
+  sweepMaskMat.uniforms.mask.value = customMaskTex;
+  const maxW = 1.3 * +$('logoScale').value, maxH = 1.25 * +$('logoScale').value;
+  const lw = custom.aspect >= maxW / maxH ? maxW : maxH * custom.aspect, lh = lw / custom.aspect;
+  const depth = +$('logoDepth').value, N = 36, geo = new THREE.PlaneGeometry(lw, lh);
+  for (let i = 0; i < N; i++) { const m = new THREE.Mesh(geo.clone(), customSideMat); m.position.z = boxFront - 0.01 + depth * i / N; customGroup.add(m); }
+  const front = new THREE.Mesh(geo.clone(), customFrontMat); front.position.z = boxFront - 0.01 + depth; customGroup.add(front);
+  const sw = new THREE.Mesh(geo, sweepMaskMat); sw.position.z = front.position.z + 0.003; customGroup.add(sw);
+}
+function setCustomImage(im) {
+  customImg = im; prepareCustom();
+  if (custom) autoColorFrom(im);
+  buildCustom(); applyUI(); makeBg(); restart();
+  if (custom) status('로고 적용 완료');
+}
+$('logoPick').onclick = () => $('logoFile').click();
+$('logoFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => setCustomImage(im); im.src = URL.createObjectURL(f); };
+$('logoReset').onclick = () => { customImg = null; custom = null; buildCustom(); $('leftColor').value = '#5b22e6'; $('rightColor').value = '#b01fd6'; applyUI(); makeBg(); restart(); status('디스코드 로고로 되돌렸어요.'); };
+$('logoScale').addEventListener('input', buildCustom);
+$('keyTh').addEventListener('change', () => { if (customImg) { prepareCustom(); buildCustom(); makeBg(); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (!f) return;
+  const im = new Image(); im.onload = () => setCustomImage(im); im.src = URL.createObjectURL(f);
+});
+
 // ---------- blurred backdrop (like the cover card's blurred photo) ----------
 let bgTex = null, bgPhoto = null;
 function makeBg() {
@@ -287,9 +420,15 @@ function makeBg() {
     rrect(); y.lineWidth = bw * 0.05; y.strokeStyle = eg; y.stroke();
     const s = bw / 900;
     y.save(); y.translate(cw / 2, cy); y.scale(s, s); y.translate(-1000, -767.5);
-    y.fillStyle = '#5f73ff';
-    for (const m of LOGO_SVG.matchAll(/d="([^"]+)"/g)) y.fill(new Path2D(m[1]), 'evenodd');
-    y.restore();
+    if (custom) {
+      y.restore();
+      const lw = bw * 0.78 * +$('logoScale').value, lh = lw / custom.aspect;
+      y.drawImage(custom.canvas, (cw - lw) / 2, cy - lh / 2, lw, lh);
+    } else {
+      y.fillStyle = '#5f73ff';
+      for (const m of LOGO_SVG.matchAll(/d="([^"]+)"/g)) y.fill(new Path2D(m[1]), 'evenodd');
+      y.restore();
+    }
     x.filter = 'blur(9px) saturate(1.25) brightness(0.62)';
     x.drawImage(o, 0, 0);
   }
@@ -301,7 +440,7 @@ $('bgPick').onclick = () => $('bgFile').click();
 $('bgFile').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const im = new Image();
-  im.onload = () => { bgPhoto = im; $('bg').value = 'photo'; makeBg(); resetView(); status('배경 사진 적용 완료'); };
+  im.onload = () => { bgPhoto = im; $('bg').value = 'photo'; autoColorFrom(im); applyUI(); makeBg(); resetView(); status('배경 사진 적용 완료'); };
   im.src = URL.createObjectURL(f);
 };
 function applyBg() {
@@ -319,8 +458,8 @@ function applyBg() {
   if (v === 'clear') { renderer.setClearColor(0x000000, 0); document.body.style.background = 'repeating-conic-gradient(#888 0 25%,#bbb 0 50%) 0 0/24px 24px'; }
   applyUI();
 }
-function rebuild() { buildBox(+$('boxDepth').value); buildLogo(+$('logoDepth').value); buildSweep(); }
-['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep', 'spread', 'iri'].forEach(id => $(id).addEventListener('input', applyUI));
+function rebuild() { buildBox(+$('boxDepth').value); buildLogo(+$('logoDepth').value); buildSweep(); if (typeof buildCustom === 'function' && customGroup) buildCustom(); }
+['leftColor', 'rightColor', 'sideInt', 'topInt', 'glow', 'sweep', 'spread', 'iri', 'sweepColor'].forEach(id => $(id).addEventListener('input', applyUI));
 ['leftColor', 'rightColor'].forEach(id => $(id).addEventListener('change', makeBg));
 $('finish').addEventListener('change', applyUI);
 function showVals() {
@@ -334,7 +473,7 @@ $('motion').addEventListener('change', () => {
   const [a, b, c] = PRESET[$('motion').value];
   $('swingDeg').value = a; $('tiltDeg').value = b; $('floatH').value = c; showVals();
 });
-$('logoDepth').addEventListener('input', () => { buildLogo(+$('logoDepth').value); buildSweep(); });
+$('logoDepth').addEventListener('input', () => { buildLogo(+$('logoDepth').value); buildSweep(); buildCustom(); });
 $('boxDepth').addEventListener('input', rebuild);
 $('bg').addEventListener('change', () => { makeBg(); resetView(); if ($('bg').value === 'photo' && !bgPhoto) status('"배경 사진 넣기"로 사진을 골라 주세요.'); });
 $('fullRefl').addEventListener('change', resetView);
@@ -414,7 +553,7 @@ $('rec').onclick = () => {
   rec.onstop = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
-    a.download = `discord_box_${W}x${H}_${$('intro').value}_${$('motion').value}_${$('dur').value}s.${ext}`;
+    a.download = `${custom ? 'logo_box' : 'discord_box'}_${W}x${H}_${$('intro').value}_${$('motion').value}_${$('dur').value}s.${ext}`;
     a.click();
     recording = null; $('rec').disabled = false; restart();
     status(`저장 완료 (.${ext})`);
@@ -428,7 +567,7 @@ $('png').onclick = () => {
   renderer.render(scene, camera);
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
-  a.download = 'discord_box.png';
+  a.download = custom ? 'logo_box.png' : 'discord_box.png';
   a.click();
 };
 
