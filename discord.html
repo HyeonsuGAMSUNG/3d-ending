@@ -30,10 +30,10 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 로고 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ⑤</span></h3>
+  <h3>3D 로고 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ⑥</span></h3>
   <div class="row"><button id="logoPick" style="flex:1">🖼 내 로고·사진 넣기 (끌어다 놓아도 돼요)</button><button id="logoReset" title="디스코드 로고로 되돌리기">↺</button><input autocomplete="off" id="logoFile" type="file" accept="image/*" hidden></div>
   <div class="row"><label>사진 색으로 양옆 빛 자동</label><input autocomplete="off" id="autoColor" type="checkbox" checked></div>
-  <div class="row"><label>로고 크기</label><input autocomplete="off" id="logoScale" type="range" min="0.4" max="1.3" step="0.05" value="1"></div>
+  <div class="row"><label>로고 크기 <b id="logoScaleV">100%</b></label><input autocomplete="off" id="logoScale" type="range" min="0.4" max="1.3" step="0.05" value="1"></div>
   <div class="row"><label>배경색 지우기<br><small style="color:#9aa0c8">투명 PNG면 안 건드려도 돼요</small></label><input autocomplete="off" id="keyTh" type="range" min="0" max="0.6" step="0.02" value="0.16"></div>
   <div class="row"><label>로고 볼록 정도</label><input autocomplete="off" id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
   <div class="row"><label>박스 두께</label><input autocomplete="off" id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
@@ -360,8 +360,10 @@ let customTex = null, customMaskTex = null;
 function buildCustom() {
   for (const m of [...customGroup.children]) { customGroup.remove(m); m.geometry.dispose(); }
   const on = !!custom;
-  if (logoMesh) logoMesh.visible = !on;
-  if (sweepLogo) sweepLogo.visible = !on;
+  const k = +$('logoScale').value;
+  $('logoScaleV').textContent = Math.round(k * 100) + '%';
+  if (logoMesh) { logoMesh.visible = !on; logoMesh.scale.set(k, k, 1); }      // Discord logo follows the size slider too
+  if (sweepLogo) { sweepLogo.visible = !on; sweepLogo.scale.set(k, k, 1); }
   if (!on) return;
   if (customTex) customTex.dispose(); if (customMaskTex) customMaskTex.dispose();
   customTex = new THREE.CanvasTexture(custom.canvas); customTex.colorSpace = THREE.SRGBColorSpace;
