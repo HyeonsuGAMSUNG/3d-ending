@@ -25,7 +25,7 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 디스코드 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ②</span></h3>
+  <h3>3D 디스코드 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ③</span></h3>
   <div class="row"><label>로고 볼록 정도</label><input autocomplete="off" id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
   <div class="row"><label>박스 두께</label><input autocomplete="off" id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
   <div class="row"><label>왼쪽 빛</label><input autocomplete="off" id="leftColor" type="color" value="#5b22e6"></div>
@@ -365,9 +365,10 @@ function pose(t, P) {
   }
   const t2 = useIntro ? Math.max(0, t - INTRO) : t;
   const amp = useIntro ? smooth(clamp01(t2 / 0.7)) : 1;
-  // after the intro: whole right→left cycles (about one per 3.5 s) that end back at centre exactly when the video ends
-  const rest = Math.max(1.4, P - INTRO), cycles = Math.max(1, Math.round(rest / 3.5));
-  const ph = useIntro ? Math.min(t2, rest) / rest * Math.PI * 2 * cycles : (t % P) / P * Math.PI * 2;
+  // after the intro: exactly one swing (right → left → back to centre) that ends when the video ends;
+  // the video length only sets how fast it goes
+  const rest = Math.max(1.0, P - INTRO);
+  const ph = useIntro ? Math.min(t2, rest) / rest * Math.PI * 2 : (t % P) / P * Math.PI * 2;
   const m = $('motion').value;
   const sw = THREE.MathUtils.degToRad(+$('swingDeg').value) * amp;
   const tl = THREE.MathUtils.degToRad(+$('tiltDeg').value) * amp;
