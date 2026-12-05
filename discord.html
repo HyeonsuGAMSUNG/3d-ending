@@ -25,35 +25,35 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 디스코드 박스</h3>
-  <div class="row"><label>로고 볼록 정도</label><input id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
-  <div class="row"><label>박스 두께</label><input id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
-  <div class="row"><label>왼쪽 빛</label><input id="leftColor" type="color" value="#5b22e6"></div>
-  <div class="row"><label>오른쪽 빛</label><input id="rightColor" type="color" value="#b01fd6"></div>
-  <div class="row"><label>옆 빛 세기</label><input id="sideInt" type="range" min="0" max="40" step="0.5" value="22"></div>
+  <h3>3D 디스코드 박스 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06</span></h3>
+  <div class="row"><label>로고 볼록 정도</label><input autocomplete="off" id="logoDepth" type="range" min="0.03" max="0.35" step="0.01" value="0.14"></div>
+  <div class="row"><label>박스 두께</label><input autocomplete="off" id="boxDepth" type="range" min="0.2" max="1.2" step="0.05" value="0.55"></div>
+  <div class="row"><label>왼쪽 빛</label><input autocomplete="off" id="leftColor" type="color" value="#5b22e6"></div>
+  <div class="row"><label>오른쪽 빛</label><input autocomplete="off" id="rightColor" type="color" value="#b01fd6"></div>
+  <div class="row"><label>옆 빛 세기</label><input autocomplete="off" id="sideInt" type="range" min="0" max="40" step="0.5" value="22"></div>
   <div class="row"><label>표면 질감</label>
-    <select id="finish"><option value="vinyl">무광 비닐 (영롱)</option><option value="gloss">유광 (예전)</option></select></div>
-  <div class="row"><label>빛 번짐</label><input id="spread" type="range" min="0" max="1" step="0.05" value="0.55"></div>
-  <div class="row"><label>영롱함 (무지개 필름)</label><input id="iri" type="range" min="0" max="1" step="0.05" value="0.35"></div>
-  <div class="row"><label>윗면 광택</label><input id="topInt" type="range" min="0" max="30" step="0.5" value="12"></div>
-  <div class="row"><label>뒤 네온 후광</label><input id="glow" type="range" min="0" max="1.5" step="0.05" value="0.8"></div>
-  <div class="row"><label>빛 지나가기 ✨</label><input id="sweep" type="range" min="0" max="1" step="0.05" value="0.4"></div>
+    <select autocomplete="off" id="finish"><option value="vinyl">무광 비닐 (영롱)</option><option value="gloss">유광 (예전)</option></select></div>
+  <div class="row"><label>빛 번짐</label><input autocomplete="off" id="spread" type="range" min="0" max="1" step="0.05" value="0.55"></div>
+  <div class="row"><label>영롱함 (무지개 필름)</label><input autocomplete="off" id="iri" type="range" min="0" max="1" step="0.05" value="0.35"></div>
+  <div class="row"><label>윗면 광택</label><input autocomplete="off" id="topInt" type="range" min="0" max="30" step="0.5" value="12"></div>
+  <div class="row"><label>뒤 네온 후광</label><input autocomplete="off" id="glow" type="range" min="0" max="1.5" step="0.05" value="0.8"></div>
+  <div class="row"><label>빛 지나가기 ✨</label><input autocomplete="off" id="sweep" type="range" min="0" max="1" step="0.05" value="0.4"></div>
   <div class="row"><label>등장</label>
-    <select id="intro"><option value="fly">멀리서 돌며 날아옴</option><option value="flip">눕혀진 채 일어남</option><option value="rise">아래서 떠오름</option><option value="pop">작게→크게 회전</option><option value="none">없음 (끊김 없이 반복)</option></select></div>
+    <select autocomplete="off" id="intro"><option value="fly">멀리서 돌며 날아옴</option><option value="flip">눕혀진 채 일어남</option><option value="rise">아래서 떠오름</option><option value="pop">작게→크게 회전</option><option value="none">없음 (끊김 없이 반복)</option></select></div>
   <div class="row"><label>그 다음 움직임</label>
-    <select id="motion"><option value="swing">좌우 흔들기</option><option value="spin">계속 회전</option><option value="float">살짝 둥실</option><option value="none">정지</option></select></div>
-  <div class="row"><label>좌우 회전 <b id="swingDegV">18°</b></label><input id="swingDeg" type="range" min="0" max="90" step="1" value="18"></div>
-  <div class="row"><label>위아래 기울기 <b id="tiltDegV">5°</b></label><input id="tiltDeg" type="range" min="0" max="30" step="1" value="5"></div>
-  <div class="row"><label>둥실 높이 <b id="floatHV">4</b></label><input id="floatH" type="range" min="0" max="30" step="1" value="4"></div>
+    <select autocomplete="off" id="motion"><option value="swing">좌우 흔들기</option><option value="spin">계속 회전</option><option value="float">살짝 둥실</option><option value="none">정지</option></select></div>
+  <div class="row"><label>좌우 회전 <b id="swingDegV">18°</b></label><input autocomplete="off" id="swingDeg" type="range" min="0" max="90" step="1" value="18"></div>
+  <div class="row"><label>위아래 기울기 <b id="tiltDegV">5°</b></label><input autocomplete="off" id="tiltDeg" type="range" min="0" max="30" step="1" value="5"></div>
+  <div class="row"><label>둥실 높이 <b id="floatHV">4</b></label><input autocomplete="off" id="floatH" type="range" min="0" max="30" step="1" value="4"></div>
   <div class="row"><label>배경</label>
-    <select id="bg"><option value="neonplain">네온 블러 (원본 느낌)</option><option value="neon">네온 블러 + 바닥 반사</option><option value="photo">내 사진 블러 + 바닥 반사</option><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
-  <div class="row"><button id="bgPick" style="width:100%">🖼 배경 사진 넣기 (흐릿하게 깔려요)</button><input id="bgFile" type="file" accept="image/*" hidden></div>
+    <select autocomplete="off" id="bg"><option value="neonplain">네온 블러 (원본 느낌)</option><option value="neon">네온 블러 + 바닥 반사</option><option value="photo">내 사진 블러 + 바닥 반사</option><option value="navy">남색 + 바닥 반사</option><option value="navyplain">남색만</option><option value="green">그린스크린</option><option value="clear">투명 (PNG용)</option></select></div>
+  <div class="row"><button id="bgPick" style="width:100%">🖼 배경 사진 넣기 (흐릿하게 깔려요)</button><input autocomplete="off" id="bgFile" type="file" accept="image/*" hidden></div>
   <div class="row"><label>영상 길이</label>
-    <select id="dur"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
+    <select autocomplete="off" id="dur"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
   <div class="row"><label>화면 비율</label>
-    <select id="size"><option value="1080x1920" selected>숏츠 세로 1080×1920</option><option value="1920x1080">가로 1920×1080</option><option value="1080x1080">정사각 1080×1080</option></select></div>
-  <div class="row"><label>바닥 반사 다 보이기</label><input id="fullRefl" type="checkbox" checked></div>
-  <div class="row"><label>박스 크기 <b id="zoomV">100%</b></label><input id="zoom" type="range" min="40" max="160" step="1" value="100"></div>
+    <select autocomplete="off" id="size"><option value="1080x1920" selected>숏츠 세로 1080×1920</option><option value="1920x1080">가로 1920×1080</option><option value="1080x1080">정사각 1080×1080</option></select></div>
+  <div class="row"><label>바닥 반사 다 보이기</label><input autocomplete="off" id="fullRefl" type="checkbox" checked></div>
+  <div class="row"><label>박스 크기 <b id="zoomV">100%</b></label><input autocomplete="off" id="zoom" type="range" min="40" max="160" step="1" value="100"></div>
   <button class="main" id="rec">🎬 영상 저장</button>
   <button class="main" id="png" style="background:#1b2150;border-color:#3a4280">🖼 지금 화면 PNG 저장</button>
   <div class="row" style="margin-top:8px"><button id="replay" style="flex:1">▶ 처음부터 보기</button><button id="resetCam" style="flex:1">시점 초기화</button></div>
