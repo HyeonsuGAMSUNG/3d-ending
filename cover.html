@@ -28,7 +28,7 @@
 <div id="panel">
   <button id="hide" title="패널 숨기기">숨기기</button>
   <a href="index.html" style="color:#ff8fc0;font-size:12px;text-decoration:none">← 메뉴</a>
-  <h3>3D 커버 엔딩 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06</span></h3>
+  <h3>3D 커버 엔딩 <span id="ver" style="font-size:11px;color:#9aa0c8;font-weight:400">업데이트 12/06 ②</span></h3>
   <div class="row"><button id="pick" style="width:100%">🖼 이미지 바꾸기 (끌어다 놓아도 돼요)</button><input autocomplete="off" id="file" type="file" accept="image/*" hidden></div>
 
   <h4>카드</h4>
@@ -316,7 +316,9 @@ function pose(t, P) {
   // looping motion (starts from rest after the intro, fades in)
   const t2 = useIntro ? Math.max(0, t - INTRO) : t;
   const amp = useIntro ? smooth(clamp01(t2 / 0.7)) : 1;
-  const ph = useIntro ? t2 / Math.max(1.5, P - INTRO) * Math.PI * 2 * 0.5 + 0 : (t % P) / P * Math.PI * 2;
+  // after the intro: whole right→left cycles (about one per 3.5 s) that end back at centre exactly when the video ends
+  const rest = Math.max(1.4, P - INTRO), cycles = Math.max(1, Math.round(rest / 3.5));
+  const ph = useIntro ? Math.min(t2, rest) / rest * Math.PI * 2 * cycles : (t % P) / P * Math.PI * 2;
   const m = $('motion').value;
   const sw = THREE.MathUtils.degToRad(+$('swingDeg').value) * amp;
   const tl = THREE.MathUtils.degToRad(+$('tiltDeg').value) * amp;
