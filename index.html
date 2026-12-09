@@ -7,7 +7,7 @@
 <style>
   body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 20%,#3a0d2c 0,#0a0a12 55%);font-family:system-ui,"Malgun Gothic",sans-serif;color:#f1e9f0;display:flex;flex-direction:column;align-items:center;padding:48px 20px;box-sizing:border-box}
   h1{margin:0 0 6px;font-size:30px;letter-spacing:-.5px}
-  p.sub{margin:0 0 36px;color:#c9a9bf}
+  p.sub{margin:0 0 10px;color:#c9a9bf}
   .cards{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;max-width:900px}
   a.card{display:block;width:340px;padding:24px;border-radius:16px;text-decoration:none;color:inherit;background:rgba(20,12,24,.8);border:1px solid #4a2340;transition:transform .2s,box-shadow .2s}
   a.card:hover{transform:translateY(-4px);box-shadow:0 10px 40px rgba(255,46,136,.25)}
@@ -18,32 +18,45 @@
   .how{max-width:720px;margin-top:40px;font-size:14px;line-height:1.8;color:#d6c4d0;background:rgba(20,12,24,.6);border-radius:14px;padding:20px 26px;border:1px solid #33202f}
   .how h3{margin:0 0 6px;font-size:15px;color:#ff7fb7}
   .how ol{margin:0;padding-left:20px}
+  .grp{width:100%;max-width:704px;margin:30px 0 12px;font-size:17px;color:#ffb3d6;border-bottom:1px solid #3a2236;padding-bottom:6px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:8px;vertical-align:3px}
+  .tag.kr{background:#2b4bd8}.tag.jp{background:#d8245f}.tag.us{background:#5b3ad6}
+  .cards{justify-content:flex-start !important;width:100%;max-width:726px}
+  .note{margin:26px 0 0;color:#a990a2;font-size:13px}
 </style>
 </head>
 <body>
   <h1>3D 엔딩 메이커</h1>
   <p class="sub">이미지를 3D로 띄워서 숏츠 엔딩 영상으로 저장해요.</p>
+  <h3 class="grp">HIT MAKERS</h3>
   <div class="cards">
     <a class="card" href="cover.html">
-      <h2>🖼 커버 카드</h2>
-      <p>강의 커버·썸네일 같은 이미지를 반짝이는 3D 카드로 띄워요. 이미지를 끌어다 놓으면 흐린 배경과 양옆 빛 색까지 그 이미지에 맞춰져요.</p>
-    </a>
-    <a class="card blue" href="discord.html">
-      <h2>💬 로고 박스</h2>
-      <p>로고가 볼록 튀어나온 3D 박스. 기본은 디스코드, 내 로고·사진을 넣으면 그 색으로 양옆 빛과 배경이 맞춰져요.</p>
-    </a>
-  </div>
-  <h3 style="margin:34px 0 14px;color:#c9a9bf;font-size:16px">강의 커버 (바로 쓰기)</h3>
-  <div class="cards">
-    <a class="card blue" href="mastering.html">
-      <h2>🎚 마스터링 원데이 클래스</h2>
-      <p>"3시간 끝, 마스터링 원데이 클래스" 커버가 들어 있는 3D 카드. 열고 바로 🎬 영상 저장.</p>
+      <h2><span class="tag kr">KR</span>HIT MAKERS</h2>
+      <p>한국 커버가 들어 있는 3D 카드. 열고 바로 🎬 영상 저장.</p>
     </a>
     <a class="card" href="hitmakers_jp.html">
-      <h2>🇯🇵 HIT MAKERS 일본</h2>
+      <h2><span class="tag jp">JP</span>HIT MAKERS</h2>
       <p>"ヒット曲のパターン" 일본 커버가 들어 있는 3D 카드. 열고 바로 🎬 영상 저장.</p>
     </a>
   </div>
+
+  <h3 class="grp">미국 디스코드 엔딩</h3>
+  <div class="cards">
+    <a class="card blue" href="discord.html">
+      <h2><span class="tag us">US</span>디스코드 엔딩</h2>
+      <p>디스코드 로고가 볼록 튀어나온 3D 박스. 다른 로고·사진을 넣으면 그 색으로 양옆 빛과 배경이 맞춰져요.</p>
+    </a>
+  </div>
+
+  <h3 class="grp">마스터링 원데이 클래스</h3>
+  <div class="cards">
+    <a class="card blue" href="mastering.html">
+      <h2><span class="tag kr">KR</span>마스터링 원데이 클래스</h2>
+      <p>"3시간 끝, 마스터링 원데이 클래스" 커버가 들어 있는 3D 카드. 열고 바로 🎬 영상 저장.</p>
+    </a>
+  </div>
+
+  <p class="note">새 이미지로 만들려면 아무 카드나 열고 이미지를 끌어다 놓으면 돼요 (흐린 배경·양옆 빛 색 자동).</p>
   <div class="how">
     <h3>쓰는 법</h3>
     <ol>
